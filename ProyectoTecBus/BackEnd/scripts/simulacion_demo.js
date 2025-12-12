@@ -11,12 +11,12 @@ const SOCKET_URL = "http://localhost:5000";
 const TICK_RATE = 600; 
 
 // ⚠️ IDs REALES (CAMBIAR ESTOS)
-const ID_CAMION = "6753d08f9f1b2c4e5d8b4567";
-const ID_RUTA_1 = "6753d10a9f1b2c4e5d8b4599"; // Rochin -> Tec
-const ID_RUTA_2 = "6753d1209f1b2c4e5d8b4600"; // Tec -> Brecha
+const ID_CAMION = "6937ad9f0ecb1b1297c89e23";
+const ID_RUTA_1 = "69250b1419e3a2b85600b669"; // Rochin -> Tec
+const ID_RUTA_2 = "691f582b02e69c1b396ef17a"; // Tec -> Brecha
 
 // ⚠️ ID DEL ESTUDIANTE QUE RECIBIRÁ LA ALERTA
-const ID_ESTUDIANTE_MARIA = "6753d58...PON_TU_ID_AQUI..."; 
+const ID_ESTUDIANTE_MARIA = "691e219afde9c1b721c6f4c3"; 
 // ======================================================
 
 const socket = io(SOCKET_URL);
