@@ -1,6 +1,18 @@
 // frontend/assets/js/driver_map.js
 
 document.addEventListener("DOMContentLoaded", () => {
+
+  const BACKEND_URL =
+        location.hostname === "localhost" || location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : `http://${location.hostname}:5000`;
+
+  const SOCKET_URL =
+        location.hostname === "localhost" || location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : `http://${location.hostname}:5000`;
+
+  console.log(`📡 Conectando a: ${SOCKET_URL}`);
   // 1. VERIFICACIÓN DE SESIÓN
   const token = localStorage.getItem("tecbus_token");
   const userString = localStorage.getItem("tecbus_user");
@@ -88,44 +100,37 @@ document.addEventListener("DOMContentLoaded", () => {
  // --- VERSIÓN DE DIAGNÓSTICO PARA SOCKETS ---
   // --- LÓGICA CORREGIDA: Consultar TODOS los camiones (Igual que Estudiante/Admin) ---
   socket.on("locationUpdate", (data) => {
-    // Si la actualización es de MI camión (o la simulación que usa mi ID)
+    // Escuchar SIEMPRE si el ID coincide
     if (MI_CAMION_ID && String(data.camionId) === String(MI_CAMION_ID)) {
       
-      // A. Mover Marcador
+      // A. Mover el camión
       const newPos = [data.location.lat, data.location.lng];
       driverMarker.setLatLng(newPos);
-      map.panTo(newPos);
+      map.panTo(newPos); // Seguir cámara
 
-      // B. Actualizar Textos de Estado (Lo que ve el chofer)
-      if (routeDisplay) routeDisplay.textContent = data.rutaNombre;
+      // B. Actualizar Textos (Clave para tu demo)
+      if (routeDisplay) routeDisplay.textContent = data.rutaNombre || "Sin Ruta";
       
+      // C. Actualizar Estado y Colores
       if (statusDisplay) {
-        let color = "#28a745"; // Verde
+        let color = "#28a745"; // Verde (En Ruta)
         let texto = `● ${data.estado}`;
-        
+        let claseAnimacion = "";
+
         if (data.estado === "Abordando") {
            color = "#ffc107"; // Amarillo
            texto = `⏳ Abordando...`;
-        } else if (data.estado === "Fuera de Servicio") {
+           claseAnimacion = "blink"; // Efecto parpadeo si tienes CSS
+        } else if (data.estado === "Jornada Finalizada" || data.estado === "Fuera de Servicio") {
            color = "#dc3545"; // Rojo
-           texto = `⛔ Fuera de Servicio`;
+           texto = `🛑 ${data.estado}`;
         }
         
         statusDisplay.innerHTML = texto;
         statusDisplay.style.color = color;
-        // statusDisplay.className = data.estado === "En Servicio" ? "status-indicator status-on" : "status-indicator status-off";
       }
-
-      // C. Popup Informativo
-      driverMarker.bindPopup(`
-        <div style="text-align:center">
-           <strong>Mi Ubicación</strong><br>
-           ${data.velocidad} km/h
-        </div>
-      `).openPopup();
     }
   });
-
   // ============================================================
   // 4. LÓGICA DE GEOFENCING (DETECTAR LLEGADA)
   // ============================================================
@@ -291,6 +296,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function inicializarSistema() {
+
+    const ID_CONDUCTOR_DEMO = "6916b20dfa983b4a4e2cbb91";
+    const ID_CAMION_DEMO = "6937ad9f0ecb1b1297c89e23";
+
+    const miId = user._id || user.id;
+
+    if (miId === ID_CONDUCTOR_DEMO) {
+        console.log("🚀 MODO STAND ACTIVADO: Forzando conexión al camión " + ID_CAMION_DEMO);
+        
+        MI_CAMION_ID = ID_CAMION_DEMO;
+        
+        // Actualizar interfaz visualmente para que se vea activo
+        if (headerDisplay) headerDisplay.textContent = "Unidad DEMO";
+        if (busDisplay) busDisplay.textContent = "Unidad DEMO";
+        if (routeDisplay) routeDisplay.textContent = "Esperando simulación...";
+        if (statusDisplay) {
+            statusDisplay.textContent = "● Listo para Ruta";
+            statusDisplay.style.color = "#28a745";
+        }
+        return; // Salimos para no depender del backend/horarios
+    }
     try {
       // --- DEFINICIÓN PREVIA PARA EVITAR EL CRASH ---
       let dataCamion = null; 

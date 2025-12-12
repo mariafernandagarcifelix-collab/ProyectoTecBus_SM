@@ -23,7 +23,18 @@ function urlBase64ToUint8Array(base64String) {
 // 2. LÓGICA PRINCIPAL (DOM LOADED)
 // ============================================================
 document.addEventListener("DOMContentLoaded", () => {
-  
+  const BACKEND_URL =
+        location.hostname === "localhost" || location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : `http://${location.hostname}:5000`;
+
+  const SOCKET_URL =
+        location.hostname === "localhost" || location.hostname === "127.0.0.1"
+          ? "http://localhost:5000"
+          : `http://${location.hostname}:5000`;
+
+  console.log(`📡 Conectando a: ${SOCKET_URL}`);
+
   // --- A. VERIFICACIÓN DE SESIÓN ---
   const token = localStorage.getItem("tecbus_token");
   const userString = localStorage.getItem("tecbus_user");
@@ -442,7 +453,34 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => map.removeLayer(marker), 300000); 
   });
 
-  socket.on("smartAlert", (data) => alert(`🤖 ALERTA: ${data.mensaje}`));
+  // --- ALERTA INTELIGENTE (USANDO SERVICE WORKER) ---
+  socket.on("smartAlert", async (data) => {
+    console.log("🔔 Alerta de Simulación recibida:", data);
+
+    try {
+      // 1. Verificamos si hay un Service Worker activo (ya debería haberlo por la lógica de suscripción)
+      const reg = await navigator.serviceWorker.ready;
+
+      if (reg && Notification.permission === "granted") {
+        // 2. Le pedimos al SW que muestre la notificación (Se ve 100% Nativa)
+        reg.showNotification("TecBus - Llegada Estimada", {
+          body: data.mensaje,
+          icon: "assets/img/TecBus.png", // Asegúrate que esta imagen existe
+          badge: "assets/img/TecBus.png",
+          vibrate: [200, 100, 200],
+          tag: "tecbus-simulation", // Reemplaza la anterior para no llenar la pantalla
+          renotify: true,
+          data: { url: window.location.href } // Para que al hacer click abra la app
+        });
+      } else {
+        // Fallback por si acaso no hay SW listo o permisos
+        console.warn("SW no listo o sin permisos, usando notificación estándar");
+        new Notification("TecBus", { body: data.mensaje, icon: "assets/img/TecBus.png" });
+      }
+    } catch (error) {
+      console.error("Error mostrando notificación nativa:", error);
+    }
+  });
 
   // --- BOTÓN ESTOY AQUÍ ---
   const btnEstoyAqui = document.getElementById("btn-estoy-aqui");

@@ -69,7 +69,10 @@ io.on("connection", (socket) => {
 
   // --- A. Actualización de Ubicación (Conductor/Simulación -> BD -> Mapa) ---
   socket.on("driverLocationUpdate", async (data) => {
+    
+
     try {
+      
       let idParaActualizar = null;
 
       // 1. Identificar Camión
